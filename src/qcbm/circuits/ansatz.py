@@ -1,6 +1,6 @@
 import pennylane as qml
 
-def built_ansatz(n_layers: int, n_qubits: int):
+def build_ansatz(n_layers: int, n_qubits: int):
     def circuit(weights):
         for layer in range(n_layers):
             for q in range(n_qubits):

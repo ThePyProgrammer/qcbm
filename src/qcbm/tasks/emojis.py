@@ -162,6 +162,8 @@ def find_valid_emojis():
 
         if happy or loving or sad or shocked:
             valid_emojis.append(i)
+    
+    return valid_emojis
         
 
 
