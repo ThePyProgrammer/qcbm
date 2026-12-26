@@ -1,7 +1,7 @@
 import pennylane as qml
 
 _VALID_TOPOLOGIES = [
-    "star", "chain", "circle"
+    "star", "chain", "circle", "fcn"
 ]
 
 def build_ansatz(n_layers: int, n_qubits: int, topology: str = "circle"):
@@ -27,6 +27,10 @@ def build_ansatz(n_layers: int, n_qubits: int, topology: str = "circle"):
                 elif topology == "circle":
                     # Connect CNOT gate (i.e. entangle) with next wire (flush to 0)
                     qml.CNOT(wires=[q, (q + 1) % n_qubits])
+                elif topology == "fcn":
+                    # Connect CNOT gates to all following wires
+                    for qprime in range(q + 1, n_qubits):
+                        qml.CNOT(wires=[q, qprime])
 
 
         return qml.probs(wires=range(n_qubits))
