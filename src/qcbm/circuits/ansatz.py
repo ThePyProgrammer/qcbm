@@ -4,16 +4,25 @@ _VALID_TOPOLOGIES = [
     "star", "chain", "circle", "fcn"
 ]
 
-def build_ansatz(n_layers: int, n_qubits: int, topology: str = "circle"):
+def build_ansatz(n_layers: int, n_qubits: int,
+                 topology: str = "circle",
+                 use_ry_optimization: bool = False):
     if topology not in _VALID_TOPOLOGIES:
         raise ValueError(f"Topology must be one of {_VALID_TOPOLOGIES}")
+    
+    weights_shape = (n_layers, n_qubits, 3)
+    if use_ry_optimization:
+        weights_shape = weights_shape[:2]
     
     def circuit(weights):
         for layer in range(n_layers):
             for q in range(n_qubits):
-                qml.RZ(weights[layer, q, 0], wires=q)
-                qml.RY(weights[layer, q, 1], wires=q)
-                qml.RZ(weights[layer, q, 2], wires=q)
+                if use_ry_optimization:
+                    qml.RY(weights[layer, q], wires=q)
+                else:
+                    qml.RZ(weights[layer, q, 0], wires=q)
+                    qml.RY(weights[layer, q, 1], wires=q)
+                    qml.RZ(weights[layer, q, 2], wires=q)
 
             for q in range(n_qubits):
                 if topology == "star":
@@ -35,4 +44,4 @@ def build_ansatz(n_layers: int, n_qubits: int, topology: str = "circle"):
 
         return qml.probs(wires=range(n_qubits))
     
-    return circuit
+    return circuit, weights_shape
