@@ -1,4 +1,5 @@
 import pennylane as qml
+import torch
 
 _VALID_TOPOLOGIES = [
     "star", "chain", "circle", "fcn"
@@ -6,7 +7,8 @@ _VALID_TOPOLOGIES = [
 
 def build_ansatz(n_layers: int, n_qubits: int,
                  topology: str = "circle",
-                 use_ry_optimization: bool = False):
+                 use_ry_optimization: bool = False,
+                 use_spin_sym: bool = False):
     if topology not in _VALID_TOPOLOGIES:
         raise ValueError(f"Topology must be one of {_VALID_TOPOLOGIES}")
     
@@ -16,6 +18,12 @@ def build_ansatz(n_layers: int, n_qubits: int,
     
     def circuit(weights):
         for layer in range(n_layers):
+            if use_spin_sym:
+                qml.PauliRot(
+                    torch.pi/2, "Y"+"X"*(n_qubits-1),
+                    wires=range(n_qubits)
+                )
+            
             for q in range(n_qubits):
                 if use_ry_optimization:
                     qml.RY(weights[layer, q], wires=q)
