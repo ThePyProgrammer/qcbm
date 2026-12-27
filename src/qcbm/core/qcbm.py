@@ -7,28 +7,29 @@ from typing import Callable, Optional
 class QCBM(nn.Module):
     def __init__(self, n_layers: int, n_qubits: int,
                  circuit: Callable, device,
-                 weights_shape: Optional[tuple[int, ...]] = None):
+                 weights_shapes: Optional[list[tuple[int, ...]]] = None):
         super().__init__()
         
         self.n_layers = n_layers
         self.n_qubits = n_qubits
         
-        if weights_shape is None:
-            weights_shape = (n_layers, n_qubits, 3)
+        if weights_shapes is None:
+            weights_shapes = [(n_layers, n_qubits, 3)]
         
-        self.weights = nn.Parameter(
+        self.weights = nn.ParameterList([
             torch.randn(
                 weights_shape,
                 dtype=torch.float64
             )
-        )
+            for weights_shape in weights_shapes
+        ])
         
         self.circuit = qml.QNode(circuit, device,
                                  interface="torch",
                                  diff_method="backprop")
     
     def forward(self):
-        return self.circuit(self.weights)
+        return self.circuit(*self.weights)
     
     def sample(self, num_samples: int):
         probs = self()

@@ -44,4 +44,4 @@ def build_ansatz(n_layers: int, n_qubits: int,
 
         return qml.probs(wires=range(n_qubits))
     
-    return circuit, weights_shape
+    return circuit, [weights_shape]
