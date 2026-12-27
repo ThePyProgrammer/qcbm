@@ -16,6 +16,21 @@ def build_ansatz(n_layers: int, n_qubits: int,
     if use_ry_optimization:
         weights_shape = weights_shape[:2]
     
+    edges = []
+    
+    if topology == "star":
+        # Connect CNOT gate from 0 to every other wire
+        edges = [(0, q) for q in range(1, n_qubits)]
+    elif topology == "chain":
+        # Connect CNOT gate between pairwire wires (excluding last one)
+        edges = [(q, q+1) for q in range(n_qubits-1)]
+    elif topology == "circle":
+        # Connect CNOT gate between pairwire wires (flush to 0)
+        edges = [(q, (q+1)%n_qubits) for q in range(n_qubits)]
+    elif topology == "fcn":
+        # Connect CNOT gate between every wire
+        edges = [(q1, q2) for q1 in range(n_qubits) for q2 in range(q1+1, n_qubits)]
+    
     def circuit(weights):
         for layer in range(n_layers):
             if use_spin_sym:
@@ -31,24 +46,9 @@ def build_ansatz(n_layers: int, n_qubits: int,
                     qml.RZ(weights[layer, q, 0], wires=q)
                     qml.RY(weights[layer, q, 1], wires=q)
                     qml.RZ(weights[layer, q, 2], wires=q)
-
-            for q in range(n_qubits):
-                if topology == "star":
-                    # Connect CNOT gate (i.e. entangle) from 0 to current wire
-                    if q != 0:
-                        qml.CNOT(wires=[0, q])
-                elif topology == "chain":
-                    # Connect CNOT gate (i.e. entangle) with next wire (exclude last one)
-                    if q != n_qubits - 1:
-                        qml.CNOT(wires=[q, q + 1])
-                elif topology == "circle":
-                    # Connect CNOT gate (i.e. entangle) with next wire (flush to 0)
-                    qml.CNOT(wires=[q, (q + 1) % n_qubits])
-                elif topology == "fcn":
-                    # Connect CNOT gates to all following wires
-                    for qprime in range(q + 1, n_qubits):
-                        qml.CNOT(wires=[q, qprime])
-
+            
+            for a, b in edges:
+                qml.CNOT(wires=[a, b])
 
         return qml.probs(wires=range(n_qubits))
     
